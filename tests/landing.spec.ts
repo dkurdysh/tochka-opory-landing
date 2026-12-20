@@ -105,5 +105,16 @@ test('footer panel reveals the pinned wordmark as the visitor scrolls',async({pa
   expect(before.panelBottom-end.panelBottom).toBeGreaterThan(45);
   expect(Math.abs(before.wordmarkBottom-before.viewport)).toBeLessThan(3);
   expect(Math.abs(end.wordmarkBottom-end.viewport)).toBeLessThan(3);
+  // The sticky wordmark can extend beyond its containing block while scrolling back.
+  // Clip its painting at the footer edge, and keep the preceding content above it.
+  const stacking=await page.evaluate(()=>{
+    const footer=document.querySelector('.site-footer')!;
+    const main=document.querySelector('.landing-main')!;
+    return {clip:getComputedStyle(footer).clipPath,footerZ:Number(getComputedStyle(footer).zIndex),mainZ:Number(getComputedStyle(main).zIndex),mainBackground:getComputedStyle(main).backgroundColor};
+  });
+  expect(stacking.clip).not.toBe('none');
+  expect(stacking.mainZ).toBeGreaterThan(stacking.footerZ);
+  expect(stacking.mainBackground).not.toBe('rgba(0, 0, 0, 0)');
+
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(()=>innerWidth)+1);
 });

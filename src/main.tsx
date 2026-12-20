@@ -178,7 +178,7 @@ function App(){
    <div className="cookie-actions"><button type="button" className="cookie-decline" onClick={()=>choose('no')}>Отклонить</button><button type="button" className="black-button" onClick={()=>choose('yes')}>Принять</button></div>
  </aside>;
  if(page==='privacy'||page==='consent') return <><Legal type={page} config={config} onCookies={()=>setCookies(true)}/>{analyticsPanel}</>;
- return <><Header/><main><Hero config={config} onSuccess={setSuccess}/><How/><Quotes/><Features/><Privacy/><FAQ/><FinalCTA config={config} onSuccess={setSuccess}/></main><Footer demo={config.demoMode&&!config.collectionEnabled}/>{success!==null&&<SuccessModal close={()=>setSuccess(null)}/>}
+ return <><Header/><main className="landing-main"><Hero config={config} onSuccess={setSuccess}/><How/><Quotes/><Features/><Privacy/><FAQ/><FinalCTA config={config} onSuccess={setSuccess}/></main><Footer demo={config.demoMode&&!config.collectionEnabled}/>{success!==null&&<SuccessModal close={()=>setSuccess(null)}/>}
  {analyticsPanel}</>
 }
 createRoot(document.getElementById('root')!).render(<App/>);
