@@ -1,6 +1,6 @@
 // No personal data, e-mail, free-form content, or IDs are forwarded to Metrica.
 export type Source='hero'|'final'|'menu'|'footer';
-type Goal='waitlist_focus'|'waitlist_submit'|'waitlist_success'|'waitlist_error'|'cta_click'|'faq_open'|'feature_open'|'social_dzen'|'social_telegram'|'social_threads'|'scroll_25'|'scroll_50'|'scroll_75'|'scroll_100';
+type Goal='waitlist_focus'|'waitlist_submit'|'waitlist_success'|'waitlist_demo_success'|'waitlist_error'|'cta_click'|'faq_open'|'feature_open'|'social_dzen'|'social_telegram'|'social_threads'|'scroll_25'|'scroll_50'|'scroll_75'|'scroll_100';
 declare global { interface Window { ym?: ((...args: unknown[])=>void)&{a?:unknown[][];l?:number}; } }
 let activeId:number|undefined;
 let enabled=false;
@@ -15,9 +15,9 @@ export function activateAnalytics(id:number){
   if(!window.ym){
     const ym=((...args:unknown[])=>{ (ym.a??=[]).push(args); }) as NonNullable<Window['ym']>;
     ym.l=Date.now(); window.ym=ym;
-    const script=document.createElement('script');script.async=true;script.src='https://mc.yandex.ru/metrika/tag.js';script.dataset.metrica='true';document.head.appendChild(script);
+    const script=document.createElement('script');script.async=true;script.src='https://mc.yandex.ru/metrika/tag.js?id='+id;script.referrerPolicy='strict-origin';script.dataset.metrica='true';document.head.appendChild(script);
   }
-  window.ym(id,'init',{clickmap:false,trackLinks:false,accurateTrackBounce:true,webvisor:false,trackHash:false,defer:true});
+  window.ym(id,'init',{clickmap:false,trackLinks:false,accurateTrackBounce:true,webvisor:false,ecommerce:false,trackHash:false,defer:true});
   // Avoid sending any arbitrary query parameters which might contain personal data.
   window.ym(id,'hit',location.origin+location.pathname);
 }

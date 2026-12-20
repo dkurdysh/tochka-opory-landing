@@ -18,10 +18,13 @@ import './style.css';
 import './helvetica.css';
 
 const staticDemo=import.meta.env.MODE==='pages';
+// Public counter ID for the GitHub Pages educational demo; production uses server METRICA_ID.
+const pagesMetricaId=115231216;
+const analyticsPreferenceKey='tochka-analytics-v1';
 const clamp=(v:number,min=0,max=1)=>Math.max(min,Math.min(max,v));
 const scrollToId=(id:string)=>document.getElementById(id)?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
 function useConfig(){
-  const [config,setConfig]=useState<Config>(staticDemo?{...defaultConfig,demoMode:true}:defaultConfig);
+  const [config,setConfig]=useState<Config>(staticDemo?{...defaultConfig,demoMode:true,metricaId:pagesMetricaId}:defaultConfig);
   useEffect(()=>{if(staticDemo)return;fetch('/api/config',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{if(data&&typeof data.collectionEnabled==='boolean')setConfig(data);}).catch(()=>{});},[]);
   return config;
 }
@@ -44,17 +47,17 @@ function LeadForm({source,config,onSuccess}:{source:'hero'|'final';config:Config
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())||email.length>254){setError('Проверьте адрес электронной почты');input.current?.focus();return;}
     if(!staticDemo&&!agreed){setError('Подтвердите согласие на обработку данных');return;}
     if(!config.collectionEnabled&&!config.demoMode){setError('Сбор заявок пока недоступен. Попробуйте позже.');return;}
-    if(staticDemo){setEmail('');setAgreed(false);onSuccess(true);return;}
+    if(staticDemo){track('waitlist_demo_success',{source});setEmail('');setAgreed(false);onSuccess(true);return;}
     setBusy(true);track('waitlist_submit',{source});
     try{
       const response=await fetch('/api/waitlist',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:email.trim(),consent:true,consentVersion:config.consentVersion,source})});
       const result=await response.json();
       if(!response.ok||!result.ok)throw new Error('request');
-      if(!result.demo)track('waitlist_success',{source});setEmail('');setAgreed(false);onSuccess(Boolean(result.demo));
+      track(result.demo?'waitlist_demo_success':'waitlist_success',{source});setEmail('');setAgreed(false);onSuccess(Boolean(result.demo));
     }catch{setError('Не удалось отправить заявку. Попробуйте ещё раз.');track('waitlist_error',{source});}
     finally{setBusy(false);}
   }
-  return <form className={'lead-form '+(expanded?'expanded ':'')+(error?'has-error':'')} noValidate onSubmit={submit} id={'form-'+source}>
+  return <form className={'lead-form ym-hide-content '+(expanded?'expanded ':'')+(error?'has-error':'')} noValidate onSubmit={submit} id={'form-'+source}>
       <div className="input-shell">
         <label className="sr-only" htmlFor={formId}>Ваш e-mail</label>
         <input ref={input} id={formId} name="email" type="email" autoComplete="email" className="ym-disable-keys" placeholder="Введите e-mail" value={email} maxLength={254} aria-invalid={Boolean(error)} aria-describedby={formId+'-error'} onFocus={()=>{setExpanded(true);track('waitlist_focus',{source});}} onChange={e=>{setEmail(e.target.value);if(error)setError('')}} required/>
@@ -160,11 +163,11 @@ function SuccessModal({close}:{close:()=>void}){
 function App(){
  const config=useConfig();
  const [success,setSuccess]=useState<boolean|null>(null);
- const [cookies,setCookies]=useState(false);const [analyticsChoice,setAnalyticsChoice]=useState<string|null>(()=>{try{return localStorage.getItem('tochka-analytics')}catch{return null}});
+ const [cookies,setCookies]=useState(false);const [analyticsChoice,setAnalyticsChoice]=useState<string|null>(()=>{try{return localStorage.getItem(analyticsPreferenceKey)}catch{return null}});
  const seen=useRef(new Set<number>());
  useEffect(()=>{if(config.metricaId&&analyticsChoice==='yes')activateAnalytics(config.metricaId);else deactivateAnalytics();},[config.metricaId,analyticsChoice]);
  useScrollEffect(useCallback(()=>{const depth=scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight)*100;[25,50,75,100].forEach(n=>{if(depth>=n-1&&!seen.current.has(n)){seen.current.add(n);track(('scroll_'+n) as 'scroll_25'|'scroll_50'|'scroll_75'|'scroll_100')}})},[]));
- const choose=(value:string)=>{try{localStorage.setItem('tochka-analytics',value)}catch{}setAnalyticsChoice(value);setCookies(false)};
+ const choose=(value:string)=>{try{localStorage.setItem(analyticsPreferenceKey,value)}catch{}setAnalyticsChoice(value);setCookies(false)};
  const page=new URLSearchParams(location.search).get('page');
  if(page==='privacy'||page==='consent') return <Legal type={page} config={config}/>;
  return <><Header/><main><Hero config={config} onSuccess={setSuccess}/><How/><Quotes/><Features/><Privacy/><FAQ/><FinalCTA config={config} onSuccess={setSuccess}/></main><Footer onCookies={()=>setCookies(true)} demo={config.demoMode&&!config.collectionEnabled}/>{success!==null&&<SuccessModal close={()=>setSuccess(null)}/>}

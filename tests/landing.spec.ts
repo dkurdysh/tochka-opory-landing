@@ -23,3 +23,35 @@ test('API rejects invalid requests',async({request})=>{
  const response=await request.post('/api/waitlist',{data:{email:'demo@example.invalid',consent:false,consentVersion:'2026-12-draft',source:'hero'}});
  expect(response.status()).toBe(400);
 });
+
+test('analytics is opt-in and demo conversion excludes entered email',async({page})=>{
+  const id=115231216;
+  let loads=0;
+  await page.route('**/api/config',route=>route.fulfill({json:{collectionEnabled:false,demoMode:true,metricaId:id,consentVersion:'2026-12-draft',operatorName:'',operatorAddress:'',operatorContact:''}}));
+  await page.route(/https:\/\/mc\.yandex\.ru\/metrika\/tag\.js(?:\?.*)?$/,route=>{
+    loads++;
+    return route.fulfill({contentType:'application/javascript',body:'window.__metricaCalls=window.ym?.a||[];window.ym=(...args)=>window.__metricaCalls.push(args);'});
+  });
+  await page.goto('/');
+  const settings=page.getByRole('region',{name:'Настройки аналитики'});
+  await expect(settings).toBeVisible();
+  expect(loads).toBe(0);
+  await settings.getByRole('button',{name:'Только необходимые'}).click();
+  await expect(settings).toHaveCount(0);
+  expect(loads).toBe(0);
+  await page.getByRole('button',{name:/^настройки аналитики$/i}).click();
+  await settings.getByRole('button',{name:'Разрешить аналитику'}).click();
+  await expect.poll(()=>loads).toBe(1);
+  await expect.poll(()=>page.evaluate(()=>Array.isArray((window as any).__metricaCalls))).toBe(true);
+  const form=page.locator('#form-hero');
+  await form.getByRole('textbox').fill('demo@example.invalid');
+  await form.getByRole('checkbox').check();
+  await form.getByRole('button').click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  const calls=await page.evaluate(()=>(window as any).__metricaCalls as unknown[][]);
+  expect(calls.some(args=>args[0]===id&&args[1]==='reachGoal'&&args[2]==='waitlist_demo_success')).toBeTruthy();
+  expect(calls.some(args=>args[1]==='reachGoal'&&args[2]==='waitlist_success')).toBeFalsy();
+  expect(JSON.stringify(calls)).not.toContain('demo@example.invalid');
+  const init=calls.find(args=>args[1]==='init');
+  expect(init?.[2]).toMatchObject({webvisor:false,clickmap:false,trackLinks:false,ecommerce:false});
+});
