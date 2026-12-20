@@ -59,3 +59,15 @@ test('analytics is opt-in and demo conversion excludes entered email',async({pag
   const init=calls.find(args=>args[1]==='init');
   expect(init?.[2]).toMatchObject({webvisor:false,clickmap:false,trackLinks:false,ecommerce:false});
 });
+
+test('public privacy page identifies actual data practices without draft placeholders',async({page})=>{
+  await page.goto('/?page=privacy');
+  await expect(page.getByRole('heading',{level:1})).toHaveText('Политика конфиденциальности');
+  await expect(page.getByRole('link',{name:'На главную',exact:true})).toBeVisible();
+  await expect(page.locator('.legal-back')).toHaveText('');
+  await expect(page.locator('.legal-page')).not.toContainText('Черновик для согласования');
+  await expect(page.locator('.legal-page')).not.toContainText('[ФИО');
+  await expect(page.locator('.legal-page')).toContainText('не сохраняется в базе проекта');
+  await page.goto('/?page=consent');
+  await expect(page.locator('.legal-page')).toContainText('адреса электронной почты не сохраняются');
+});
