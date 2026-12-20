@@ -10,7 +10,9 @@ test('validation, separate consent and demo confirmation',async({page})=>{
   await page.goto('/'); const form=page.locator('#form-hero');await form.getByRole('button').click();await expect(form.getByRole('status')).toContainText('Проверьте');
   await form.getByRole('textbox').fill('demo@example.invalid');await form.getByRole('button').click();await expect(form.getByRole('status')).toContainText('Подтвердите');
   await form.getByRole('checkbox').check();await form.getByRole('button').click();await expect(page.getByRole('dialog')).toBeVisible();
-  await expect(page.getByRole('dialog')).toContainText('адрес не был сохранён',{ignoreCase:true});
+  await expect(page.getByRole('dialog')).toContainText('Спасибо за доверие. Мы напишем вам, когда откроется доступ');
+  await expect(page.getByRole('heading',{name:'Скоро поговорим'})).toBeFocused();
+  await expect(page.getByRole('dialog')).not.toContainText('Учебный прототип');
   await page.getByRole('button',{name:'Хорошо',exact:true}).click();await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 test('FAQ and feature state',async({page})=>{
