@@ -42,7 +42,7 @@ function LeadForm({source,config,onSuccess}:{source:'hero'|'final';config:Config
   async function submit(e:React.FormEvent){
     e.preventDefault();setError('');
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())||email.length>254){setError('Проверьте адрес электронной почты');input.current?.focus();return;}
-    if(!agreed){setError('Подтвердите согласие на обработку данных');return;}
+    if(!staticDemo&&!agreed){setError('Подтвердите согласие на обработку данных');return;}
     if(!config.collectionEnabled&&!config.demoMode){setError('Сбор заявок пока недоступен. Попробуйте позже.');return;}
     if(staticDemo){setEmail('');setAgreed(false);onSuccess(true);return;}
     setBusy(true);track('waitlist_submit',{source});
@@ -60,8 +60,8 @@ function LeadForm({source,config,onSuccess}:{source:'hero'|'final';config:Config
         <input ref={input} id={formId} name="email" type="email" autoComplete="email" className="ym-disable-keys" placeholder="Введите e-mail" value={email} maxLength={254} aria-invalid={Boolean(error)} aria-describedby={formId+'-error'} onFocus={()=>{setExpanded(true);track('waitlist_focus',{source});}} onChange={e=>{setEmail(e.target.value);if(error)setError('')}} required/>
         <button type="submit" className="submit-button" disabled={busy}>{busy?'Отправляем…':<><span className="wide-label">Получить ранний доступ</span><span className="short-label">Получить доступ</span></>}</button>
       </div>
-      <label className="form-consent"><input type="checkbox" checked={agreed} onChange={e=>{setAgreed(e.target.checked);if(error)setError('')}} required/><span>Соглашаюсь на <a href="?page=consent" target="_blank" rel="noreferrer">обработку данных</a>. <a href="?page=privacy" target="_blank" rel="noreferrer">Политика</a></span></label>
-      <p className="form-error" id={formId+'-error'} role="status">{error||(staticDemo?'Демо · адрес не сохраняется':'')}</p>
+      {!staticDemo&&<label className="form-consent"><input type="checkbox" checked={agreed} onChange={e=>{setAgreed(e.target.checked);if(error)setError('')}} required/><span>Соглашаюсь на <a href="?page=consent" target="_blank" rel="noreferrer">обработку данных</a>. <a href="?page=privacy" target="_blank" rel="noreferrer">Политика</a></span></label>}
+      <p className="form-error" id={formId+'-error'} role="status" hidden={staticDemo&&!error}>{error}</p>
     </form>;
 }
 function Header(){
