@@ -87,3 +87,23 @@ test('closing the cookie banner does not enable analytics',async({page})=>{
   await expect(settings).toHaveCount(0);
   expect(loads).toBe(0);
 });
+
+test('footer panel reveals the pinned wordmark as the visitor scrolls',async({page})=>{
+  await page.goto('/');
+  await page.locator('.wordmark img:visible').waitFor();
+  await page.evaluate(()=>document.fonts.ready);
+  const measure=async(offset:number)=>page.evaluate(async(offset)=>{
+    const max=document.documentElement.scrollHeight-innerHeight;
+    window.scrollTo({top:max-offset,behavior:'instant'});
+    await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
+    const panel=document.querySelector('.footer-inner')!.getBoundingClientRect();
+    const wordmark=document.querySelector('.wordmark')!.getBoundingClientRect();
+    return {panelBottom:panel.bottom,wordmarkBottom:wordmark.bottom,viewport:innerHeight};
+  },offset);
+  const before=await measure(56);
+  const end=await measure(0);
+  expect(before.panelBottom-end.panelBottom).toBeGreaterThan(45);
+  expect(Math.abs(before.wordmarkBottom-before.viewport)).toBeLessThan(3);
+  expect(Math.abs(end.wordmarkBottom-end.viewport)).toBeLessThan(3);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(()=>innerWidth)+1);
+});
