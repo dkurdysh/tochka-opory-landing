@@ -1,0 +1,9 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="469.436" height="256.654" viewBox="0 0 469.436 256.654" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path id="area chart" d="M0 132.111V256.654H469.436V116.238C425.504 100.365 405.422 6.34721 375.297 0.242161C345.173 -5.86288 328.856 105.249 291.201 132.111C253.545 158.973 242.249 111.354 199.573 74.7237C156.897 38.0934 159.407 68.6186 138.069 74.7237C116.731 80.8287 97.9037 155.31 52.7174 155.31C16.5683 155.31 2.51035 139.844 0 132.111Z" fill="url(#paint0_linear_0_22)"/>
+<defs>
+<linearGradient id="paint0_linear_0_22" x1="234.718" y1="-2.3048e-08" x2="235.906" y2="256.654" gradientUnits="userSpaceOnUse">
+<stop stop-color="white"/>
+<stop offset="1" stop-color="#D9D9D9" stop-opacity="0"/>
+</linearGradient>
+</defs>
+</svg>
