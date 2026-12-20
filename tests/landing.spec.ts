@@ -36,13 +36,13 @@ test('analytics is opt-in and demo conversion excludes entered email',async({pag
   const settings=page.getByRole('region',{name:'Настройки аналитики'});
   await expect(settings).toBeVisible();
   expect(loads).toBe(0);
-  await settings.getByRole('button',{name:'Только необходимые'}).click();
+  await settings.getByRole('button',{name:'Отклонить'}).click();
   await expect(settings).toHaveCount(0);
   expect(loads).toBe(0);
   await expect(page.locator('footer').getByRole('button',{name:/^настройки аналитики$/i})).toHaveCount(0);
   await page.getByRole('link',{name:/политика конфиденциальности/i}).click();
   await page.getByRole('button',{name:/^настройки аналитики$/i}).click();
-  await settings.getByRole('button',{name:'Разрешить аналитику'}).click();
+  await settings.getByRole('button',{name:'Принять'}).click();
   await expect.poll(()=>loads).toBe(1);
   await page.goto('/');
   await expect.poll(()=>loads).toBe(2);
@@ -70,4 +70,20 @@ test('public privacy page identifies actual data practices without draft placeho
   await expect(page.locator('.legal-page')).toContainText('не сохраняется в базе проекта');
   await page.goto('/?page=consent');
   await expect(page.locator('.legal-page')).toContainText('адреса электронной почты не сохраняются');
+});
+
+test('closing the cookie banner does not enable analytics',async({page})=>{
+  let loads=0;
+  await page.route('**/api/config',route=>route.fulfill({json:{collectionEnabled:false,demoMode:true,metricaId:115231216,consentVersion:'2026-12-draft',operatorName:'',operatorAddress:'',operatorContact:''}}));
+  await page.route(/https:\/\/mc\.yandex\.ru\/metrika\/tag\.js(?:\?.*)?$/,route=>{loads++;return route.abort()});
+  await page.goto('/');
+  const settings=page.getByRole('region',{name:'Настройки аналитики'});
+  await expect(settings.getByRole('heading')).toHaveText('Немного о cookie');
+  await expect(settings.getByRole('link',{name:'Политика конфиденциальности'})).toHaveAttribute('href','?page=privacy');
+  await settings.getByRole('button',{name:'Закрыть'}).click();
+  await expect(settings).toHaveCount(0);
+  expect(await page.evaluate(()=>localStorage.getItem('tochka-analytics-v1'))).toBe('no');
+  await page.reload();
+  await expect(settings).toHaveCount(0);
+  expect(loads).toBe(0);
 });

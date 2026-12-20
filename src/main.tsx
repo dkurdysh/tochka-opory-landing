@@ -169,7 +169,14 @@ function App(){
  useScrollEffect(useCallback(()=>{const depth=scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight)*100;[25,50,75,100].forEach(n=>{if(depth>=n-1&&!seen.current.has(n)){seen.current.add(n);track(('scroll_'+n) as 'scroll_25'|'scroll_50'|'scroll_75'|'scroll_100')}})},[]));
  const choose=(value:string)=>{try{localStorage.setItem(analyticsPreferenceKey,value)}catch{}setAnalyticsChoice(value);setCookies(false)};
  const page=new URLSearchParams(location.search).get('page');
- const analyticsPanel=(cookies||Boolean(config.metricaId&&!analyticsChoice))&&<aside className="cookie-panel" role="region" aria-label="Настройки аналитики"><h3>Помогите улучшить сервис</h3><p>С вашего разрешения подключим статистику Яндекс Метрики. E-mail в неё не передаётся.</p><div><button onClick={()=>choose('no')}>Только необходимые</button><button className="black-button" onClick={()=>choose('yes')}>Разрешить аналитику</button></div></aside>;
+ const dismissCookies=()=>analyticsChoice?setCookies(false):choose('no');
+ const analyticsPanel=(cookies||Boolean(config.metricaId&&!analyticsChoice))&&<aside className="cookie-panel" role="region" aria-label="Настройки аналитики">
+   <h3>Немного о cookie</h3>
+   <button type="button" className="cookie-close" aria-label="Закрыть" onClick={dismissCookies}/>
+   <p>Мы используем cookie и Яндекс Метрику, чтобы анализировать посещения и улучшать сайт. Аналитика включается только с вашего согласия. При отказе сайт продолжит работать.</p>
+   <a className="cookie-policy" href={page==='privacy'?'#cookie-policy':'?page=privacy'}>Политика конфиденциальности</a>
+   <div className="cookie-actions"><button type="button" className="cookie-decline" onClick={()=>choose('no')}>Отклонить</button><button type="button" className="black-button" onClick={()=>choose('yes')}>Принять</button></div>
+ </aside>;
  if(page==='privacy'||page==='consent') return <><Legal type={page} config={config} onCookies={()=>setCookies(true)}/>{analyticsPanel}</>;
  return <><Header/><main><Hero config={config} onSuccess={setSuccess}/><How/><Quotes/><Features/><Privacy/><FAQ/><FinalCTA config={config} onSuccess={setSuccess}/></main><Footer demo={config.demoMode&&!config.collectionEnabled}/>{success!==null&&<SuccessModal close={()=>setSuccess(null)}/>}
  {analyticsPanel}</>
