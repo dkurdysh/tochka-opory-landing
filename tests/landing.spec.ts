@@ -39,9 +39,13 @@ test('analytics is opt-in and demo conversion excludes entered email',async({pag
   await settings.getByRole('button',{name:'Только необходимые'}).click();
   await expect(settings).toHaveCount(0);
   expect(loads).toBe(0);
+  await expect(page.locator('footer').getByRole('button',{name:/^настройки аналитики$/i})).toHaveCount(0);
+  await page.getByRole('link',{name:/политика конфиденциальности/i}).click();
   await page.getByRole('button',{name:/^настройки аналитики$/i}).click();
   await settings.getByRole('button',{name:'Разрешить аналитику'}).click();
   await expect.poll(()=>loads).toBe(1);
+  await page.goto('/');
+  await expect.poll(()=>loads).toBe(2);
   await expect.poll(()=>page.evaluate(()=>Array.isArray((window as any).__metricaCalls))).toBe(true);
   const form=page.locator('#form-hero');
   await form.getByRole('textbox').fill('demo@example.invalid');
