@@ -76,44 +76,64 @@ function Header(){
 }
 function HeroMedia(){
   const ref=useRef<HTMLVideoElement>(null);
-  const [ready,setReady]=useState(false);
+  const [manual,setManual]=useState(false);
+  const optedIn=useRef(false);
+  const play=useCallback(()=>{
+    const v=ref.current;
+    if(!v)return;
+    v.defaultMuted=true;
+    v.muted=true;
+    if(!v.hasAttribute('src')||v.error){
+      v.src=asset('hero-wind.mp4');
+      v.load();
+    }
+    v.play().catch(()=>{if(v.paused)setManual(true)});
+  },[]);
   useEffect(()=>{
-    const video=ref.current;
-    if(!video||!ready)return;
+    const v=ref.current!;
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
     const network=(navigator as Navigator & {connection?:EventTarget & {saveData?:boolean}}).connection;
     let visible=true;
     function update(){
-      if(!video)return;
-      if(reduced.matches||network?.saveData){
-        video.pause();
-        video.classList.remove('playing');
-        if(video.hasAttribute('src')){video.removeAttribute('src');video.load()}
+      if(document.hidden||!visible){v.pause();return}
+      if(!optedIn.current&&(reduced.matches||network?.saveData)){
+        v.autoplay=false;
+        v.pause();
+        setManual(true);
         return;
       }
-      if(document.hidden||!visible){video.pause();return}
-      video.muted=true;
-      if(!video.hasAttribute('src'))video.src=asset('hero-wind.mp4');
-      video.play().catch(()=>{});
+      v.autoplay=true;
+      play();
     }
-    const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;update()});
-    observer.observe(video);
-    reduced.addEventListener('change',update);
-    network?.addEventListener('change',update);
+    function preferences(){optedIn.current=false;update()}
+    const observer=new IntersectionObserver(([entry])=>{
+      visible=entry.isIntersecting;
+      update();
+    });
+    observer.observe(v);
+    update();
+    reduced.addEventListener('change',preferences);
+    network?.addEventListener('change',preferences);
     document.addEventListener('visibilitychange',update);
+    window.addEventListener('pageshow',update);
     return ()=>{
       observer.disconnect();
-      reduced.removeEventListener('change',update);
-      network?.removeEventListener('change',update);
+      reduced.removeEventListener('change',preferences);
+      network?.removeEventListener('change',preferences);
       document.removeEventListener('visibilitychange',update);
-      video.pause();
+      window.removeEventListener('pageshow',update);
+      v.pause();
     };
-  },[ready]);
+  },[play]);
   return <>
-    <img className="hero-photo" src={asset('hero-poster.webp')} alt="" fetchPriority="high" onLoad={()=>setReady(true)} onError={()=>setReady(true)}/>
-    <video ref={ref} className="hero-photo hero-motion" muted loop playsInline aria-hidden="true"
-      onPlaying={e=>e.currentTarget.classList.add('playing')}
-      onError={e=>e.currentTarget.classList.remove('playing')}/>
+    <video ref={ref} className="hero-photo" poster={asset('hero-poster.webp')} muted loop playsInline aria-hidden="true"
+      onPlaying={()=>setManual(false)}
+      onPause={e=>{if(e.currentTarget.paused)setManual(true)}}
+      onError={()=>setManual(true)}/>
+    {manual&&<button type="button" className="hero-play" aria-label="Включить фоновое видео"
+      onClick={()=>{optedIn.current=true;play()}}>
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path fill="currentColor" d="M4 2L16 9 4 16Z"/></svg>
+    </button>}
   </>;
 }
 

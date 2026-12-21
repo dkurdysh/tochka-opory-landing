@@ -25,4 +25,4 @@
 
 /* Footer reveal: the wordmark stays at the bottom of the viewport while the opaque footer panel scrolls over it. */
 @media(prefers-reduced-motion:reduce){.wordmark{position:relative;bottom:auto}}
-.hero-motion{opacity:0;transition:opacity .32s ease}.hero-motion.playing{opacity:1}@media(prefers-reduced-motion:reduce){.hero-motion{display:none}}
+.hero-play{position:absolute;top:24%;right:clamp(28px,4vw,70px);z-index:2;display:grid;place-items:center;width:44px;height:44px;border:1px solid #fff9;background:#15253680;border-radius:50%;color:white;cursor:pointer}
