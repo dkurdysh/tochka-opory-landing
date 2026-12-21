@@ -74,12 +74,55 @@ function Header(){
     <button onClick={()=>scrollToId('how')}>О проекте</button><button className="nav-cta" onClick={()=>go('menu')}>Получить ранний доступ</button>
   </nav></header>;
 }
+function HeroMedia(){
+  const ref=useRef<HTMLVideoElement>(null);
+  const [ready,setReady]=useState(false);
+  useEffect(()=>{
+    const video=ref.current;
+    if(!video||!ready)return;
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+    const network=(navigator as Navigator & {connection?:EventTarget & {saveData?:boolean}}).connection;
+    let visible=true;
+    function update(){
+      if(!video)return;
+      if(reduced.matches||network?.saveData){
+        video.pause();
+        video.classList.remove('playing');
+        if(video.hasAttribute('src')){video.removeAttribute('src');video.load()}
+        return;
+      }
+      if(document.hidden||!visible){video.pause();return}
+      video.muted=true;
+      if(!video.hasAttribute('src'))video.src=asset('hero-wind.mp4');
+      video.play().catch(()=>{});
+    }
+    const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;update()});
+    observer.observe(video);
+    reduced.addEventListener('change',update);
+    network?.addEventListener('change',update);
+    document.addEventListener('visibilitychange',update);
+    return ()=>{
+      observer.disconnect();
+      reduced.removeEventListener('change',update);
+      network?.removeEventListener('change',update);
+      document.removeEventListener('visibilitychange',update);
+      video.pause();
+    };
+  },[ready]);
+  return <>
+    <img className="hero-photo" src={asset('hero-poster.webp')} alt="" fetchPriority="high" onLoad={()=>setReady(true)} onError={()=>setReady(true)}/>
+    <video ref={ref} className="hero-photo hero-motion" muted loop playsInline aria-hidden="true"
+      onPlaying={e=>e.currentTarget.classList.add('playing')}
+      onError={e=>e.currentTarget.classList.remove('playing')}/>
+  </>;
+}
+
 function Hero({config,onSuccess}:{config:Config;onSuccess:(d:boolean)=>void}){
   const ref=useRef<HTMLElement>(null);
   useScrollEffect(useCallback(()=>{const e=ref.current;if(!e)return;const p=matchMedia('(prefers-reduced-motion: reduce)').matches?0:clamp(scrollY/(innerHeight*.66));e.style.setProperty('--hero-progress',String(p));},[]));
   return <section id="top" className="hero" ref={ref}>
     <div className="hero-frame">
-      <img className="hero-photo" src={asset('f4d647dc6a145534.png')} alt="" fetchPriority="high"/>
+      <HeroMedia/>
       <div className="hero-shade"/>
       <div className="hero-copy"><Headline first="А что, если можно" second="рассказать всё?" tag="h1"/><p className="mono">Персональный ИИ-собеседник, с которым можно говорить обо всём открыто — даже о том, чем сложно поделиться</p></div>
       <LeadForm source="hero" config={config} onSuccess={onSuccess}/>
