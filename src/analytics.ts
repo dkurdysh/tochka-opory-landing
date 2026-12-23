@@ -9,7 +9,7 @@ export function track(goal:Goal, params?:{source?:Source;index?:number}){
   if(enabled && activeId && window.ym) window.ym(activeId,'reachGoal',goal,safeParams(params));
 }
 // Only pass known campaign tags. Never forward the full query or fragment.
-function landingUrl(){
+export function landingUrl(){
   const url=new URL(location.origin+location.pathname);
   const tags=new URLSearchParams(location.search);
   const source=tags.get('utm_source');

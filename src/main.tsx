@@ -17,15 +17,24 @@ import Legal from './legal';
 import './style.css';
 import './helvetica.css';
 
-const staticDemo=import.meta.env.MODE==='pages';
+import {sendFormspree} from './formspree';
+const pages=import.meta.env.MODE==='pages';
+const formIdPublic=import.meta.env.VITE_FORMSPREE_ID?.trim()||'';
+const operatorName=import.meta.env.VITE_OPERATOR_NAME?.trim()||'';
+const operatorAddress=import.meta.env.VITE_OPERATOR_ADDRESS?.trim()||'';
+const operatorContact=import.meta.env.VITE_OPERATOR_CONTACT?.trim()||'';
+const consentVersion=import.meta.env.VITE_CONSENT_VERSION?.trim()||'';
+const useFormspree=pages&&import.meta.env.VITE_ENABLE_FORMSPREE==='true'&&
+  /^[a-z0-9]{6,32}$/i.test(formIdPublic)&&Boolean(operatorName&&operatorAddress&&operatorContact&&consentVersion);
+const staticDemo=pages&&!useFormspree;
 // Public counter ID for the GitHub Pages educational demo; production uses server METRICA_ID.
 const pagesMetricaId=115231216;
 const analyticsPreferenceKey='tochka-analytics-v1';
 const clamp=(v:number,min=0,max=1)=>Math.max(min,Math.min(max,v));
 const scrollToId=(id:string)=>document.getElementById(id)?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
 function useConfig(){
-  const [config,setConfig]=useState<Config>(staticDemo?{...defaultConfig,demoMode:true,metricaId:pagesMetricaId}:defaultConfig);
-  useEffect(()=>{if(staticDemo)return;fetch('/api/config',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{if(data&&typeof data.collectionEnabled==='boolean')setConfig(data);}).catch(()=>{});},[]);
+  const [config,setConfig]=useState<Config>(pages?{...defaultConfig,demoMode:staticDemo,metricaId:pagesMetricaId,...(useFormspree?{collectionEnabled:true,operatorName,operatorAddress,operatorContact,consentVersion}:{})}:defaultConfig);
+  useEffect(()=>{if(pages)return;fetch('/api/config',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{if(data&&typeof data.collectionEnabled==='boolean')setConfig(data);}).catch(()=>{});},[]);
   return config;
 }
 function useScrollEffect(callback:()=>void){
@@ -43,13 +52,18 @@ function LeadForm({source,config,onSuccess}:{source:'hero'|'final';config:Config
   const [expanded,setExpanded]=useState(false);const input=useRef<HTMLInputElement>(null);
   const formId='email-'+source;
   async function submit(e:React.FormEvent){
-    e.preventDefault();setError('');
+    e.preventDefault();if(busy)return;setError('');
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())||email.length>254){setError('Проверьте адрес электронной почты');input.current?.focus();return;}
     if(!staticDemo&&!agreed){setError('Подтвердите согласие на обработку данных');return;}
     if(!config.collectionEnabled&&!config.demoMode){setError('Сбор заявок пока недоступен. Попробуйте позже.');return;}
     if(staticDemo){track('waitlist_demo_success',{source});setEmail('');setAgreed(false);onSuccess(true);return;}
     setBusy(true);track('waitlist_submit',{source});
     try{
+      if(useFormspree){
+        await sendFormspree(formIdPublic,email,source,config.consentVersion,agreed);
+        track('waitlist_success',{source});
+        setEmail('');setAgreed(false);onSuccess(false);return;
+      }
       const response=await fetch('/api/waitlist',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:email.trim(),consent:true,consentVersion:config.consentVersion,source})});
       const result=await response.json();
       if(!response.ok||!result.ok)throw new Error('request');
@@ -60,7 +74,7 @@ function LeadForm({source,config,onSuccess}:{source:'hero'|'final';config:Config
   return <form className={'lead-form ym-hide-content '+(expanded?'expanded ':'')+(error?'has-error':'')} noValidate onSubmit={submit} id={'form-'+source}>
       <div className="input-shell">
         <label className="sr-only" htmlFor={formId}>Ваш e-mail</label>
-        <input ref={input} id={formId} name="email" type="email" autoComplete="email" className="ym-disable-keys" placeholder="Введите e-mail" value={email} maxLength={254} aria-invalid={Boolean(error)} aria-describedby={formId+'-error'} onFocus={()=>{setExpanded(true);track('waitlist_focus',{source});}} onChange={e=>{setEmail(e.target.value);if(error)setError('')}} required/>
+        <input disabled={busy} ref={input} id={formId} name="email" type="email" autoComplete="email" className="ym-disable-keys" placeholder="Введите e-mail" value={email} maxLength={254} aria-invalid={Boolean(error)} aria-describedby={formId+'-error'} onFocus={()=>{setExpanded(true);track('waitlist_focus',{source});}} onChange={e=>{setEmail(e.target.value);if(error)setError('')}} required/>
         <button type="submit" className="submit-button" disabled={busy}>{busy?'Отправляем…':<><span className="wide-label">Получить ранний доступ</span><span className="short-label">Получить доступ</span></>}</button>
       </div>
       {!staticDemo&&<label className="form-consent"><input type="checkbox" checked={agreed} onChange={e=>{setAgreed(e.target.checked);if(error)setError('')}} required/><span>Соглашаюсь на <a href="?page=consent" target="_blank" rel="noreferrer">обработку данных</a>. <a href="?page=privacy" target="_blank" rel="noreferrer">Политика</a></span></label>}
