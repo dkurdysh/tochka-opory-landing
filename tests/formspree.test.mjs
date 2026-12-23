@@ -7,12 +7,12 @@ test('Only allowed fields reach Formspree after consent',async t=>{
   globalThis.location=new URL('https://example.org/?utm_source=threads&utm_campaign=early_access&utm_medium=social&utm_content=loneliness&private=secret');
   t.mock.method(globalThis,'fetch',async (url,options)=>{
     count++;
-    assert.equal(url,'https://formspree.io/f/mocktest');
+    assert.equal(url,'https://formspree.io/f/xpprolpj');
     assert.equal(options.referrerPolicy,'no-referrer');
     assert.deepEqual(JSON.parse(options.body),{email:'test@example.org',source:count===1?'hero':'final',consent:true,consentVersion:'test',utm_source:'threads',utm_medium:'social',utm_campaign:'early_access'});
     return Response.json({ok:status===200},{status});
   });
-  const submit=(source,consent=true,id='mocktest')=>sendFormspree(id,' test@example.org ',source,'test',consent);
+  const submit=(source,consent=true,id='xpprolpj')=>sendFormspree(id,' test@example.org ',source,'test',consent);
   await assert.rejects(submit('hero',false));
   await assert.rejects(submit('hero',true,'../other'));
   assert.equal(count,0);

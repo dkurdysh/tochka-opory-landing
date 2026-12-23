@@ -19,7 +19,7 @@ import './helvetica.css';
 
 import {sendFormspree} from './formspree';
 const pages=import.meta.env.MODE==='pages';
-const formIdPublic=import.meta.env.VITE_FORMSPREE_ID?.trim()||'';
+const formIdPublic=import.meta.env.VITE_FORMSPREE_ID?.trim()??'xpprolpj';
 const operatorName=import.meta.env.VITE_OPERATOR_NAME?.trim()||'';
 const operatorAddress=import.meta.env.VITE_OPERATOR_ADDRESS?.trim()||'';
 const operatorContact=import.meta.env.VITE_OPERATOR_CONTACT?.trim()||'';
