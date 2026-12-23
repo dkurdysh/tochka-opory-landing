@@ -23,11 +23,11 @@ const formIdPublic=import.meta.env.VITE_FORMSPREE_ID?.trim()??'xpprolpj';
 const operatorName=import.meta.env.VITE_OPERATOR_NAME?.trim()||'';
 const operatorAddress=import.meta.env.VITE_OPERATOR_ADDRESS?.trim()||'';
 const operatorContact=import.meta.env.VITE_OPERATOR_CONTACT?.trim()||'';
-const consentVersion=import.meta.env.VITE_CONSENT_VERSION?.trim()||'';
-const useFormspree=pages&&import.meta.env.VITE_ENABLE_FORMSPREE==='true'&&
-  /^[a-z0-9]{6,32}$/i.test(formIdPublic)&&Boolean(operatorName&&operatorAddress&&operatorContact&&consentVersion);
+const consentVersion=import.meta.env.VITE_CONSENT_VERSION?.trim()||'2026-12-23';
+const useFormspree=pages&&import.meta.env.VITE_ENABLE_FORMSPREE!=='false'&&
+  /^[a-z0-9]{6,32}$/i.test(formIdPublic);
 const staticDemo=pages&&!useFormspree;
-// Public counter ID for the GitHub Pages educational demo; production uses server METRICA_ID.
+// Public counter ID for GitHub Pages; production uses server METRICA_ID.
 const pagesMetricaId=115231216;
 const analyticsPreferenceKey='tochka-analytics-v1';
 const clamp=(v:number,min=0,max=1)=>Math.max(min,Math.min(max,v));
@@ -77,8 +77,8 @@ function LeadForm({source,config,onSuccess}:{source:'hero'|'final';config:Config
         <input disabled={busy} ref={input} id={formId} name="email" type="email" autoComplete="email" className="ym-disable-keys" placeholder="Введите e-mail" value={email} maxLength={254} aria-invalid={Boolean(error)} aria-describedby={formId+'-error'} onFocus={()=>{setExpanded(true);track('waitlist_focus',{source});}} onChange={e=>{setEmail(e.target.value);if(error)setError('')}} required/>
         <button type="submit" className="submit-button" disabled={busy}>{busy?'Отправляем…':<><span className="wide-label">Получить ранний доступ</span><span className="short-label">Получить доступ</span></>}</button>
       </div>
-      {!staticDemo&&<label className="form-consent"><input type="checkbox" checked={agreed} onChange={e=>{setAgreed(e.target.checked);if(error)setError('')}} required/><span>Соглашаюсь на <a href="?page=consent" target="_blank" rel="noreferrer">обработку данных</a>. <a href="?page=privacy" target="_blank" rel="noreferrer">Политика</a></span></label>}
-      <p className="form-error" id={formId+'-error'} role="status" hidden={staticDemo&&!error}>{error}</p>
+      {!staticDemo&&<label className="form-consent"><input type="checkbox" disabled={busy} checked={agreed} onChange={e=>{setAgreed(e.target.checked);if(error)setError('')}} required/><span>Соглашаюсь на <a href="?page=consent" target="_blank" rel="noreferrer">обработку данных</a>{useFormspree&&" через Formspree (США)"}. <a href="?page=privacy" target="_blank" rel="noreferrer">Политика</a></span></label>}
+      <p className="form-error" id={formId+'-error'} role="status" hidden={!error}>{error}</p>
     </form>;
 }
 function Header(){
@@ -229,7 +229,7 @@ function FAQ(){const [open,setOpen]=useState<number[]>([]);return <section class
 function FinalCTA({config,onSuccess}:{config:Config;onSuccess:(d:boolean)=>void}){return <section className="final-cta" id="access"><img className="section-photo" src={asset('de05778b29267f8e.png')} alt="" loading="lazy"/><div className="final-shade"/><div className="final-content"><Headline first="Сделайте первый шаг" second="к пониманию своих чувств"/><LeadForm source="final" config={config} onSuccess={onSuccess}/></div></section>}
 function Footer({demo}:{demo:boolean}){return <footer className="site-footer"><div className="footer-inner">
   <div className="footer-main"><Headline first="Искать понимание." second="Находить опору"/><button className="black-button" onClick={()=>{track('cta_click',{source:'footer'});scrollToId('access')}}>Получить ранний доступ</button></div>
-  <div className="footer-info"><div className="footer-links"><div><p>Проект</p><a href="#how">О нас</a><a href="#features">Как это работает?</a></div><div><p>Социальные сети</p>{socialLinks.map(s=><a href={s.href} key={s.name} target="_blank" rel="noreferrer" onClick={()=>track(s.goal)}>{s.name}</a>)}</div><div><p>Над проектом работали</p><span>Курдыш Дарина</span><span>Гриднев Сергей</span></div></div>
+  <div className="footer-info"><div className="footer-links" id="project-links"><div><p>Проект</p><a href="#how">О нас</a><a href="#features">Как это работает?</a></div><div><p>Социальные сети</p>{socialLinks.map(s=><a href={s.href} key={s.name} target="_blank" rel="noreferrer" onClick={()=>track(s.goal)}>{s.name}</a>)}</div><div><p>Над проектом работали</p><span>Курдыш Дарина</span><span>Гриднев Сергей</span></div></div>
   <div className="legal-links"><a href="?page=privacy">Политика конфиденциальности</a><a href="?page=consent">Согласие на обработку данных</a></div>
   <div className="footer-disclaimer"><div><img src={asset('9dbefa09f23b71f1.svg')} alt=""/> <b>2026</b></div><p>Сервис эмоциональной поддержки. Не заменяет профессиональную психологическую помощь</p>{demo&&<p>Учебный прототип. Заявки не отправляются.</p>}</div></div>
   </div><div className="wordmark"><img className="desktop-asset" src={asset('9d79da6c0bc7ea5f.svg')} alt="Точка опоры"/><img className="mobile-asset" src={asset('84c544d0b202e549.svg')} alt="Точка опоры"/></div></footer>}

@@ -26,3 +26,4 @@
 /* Footer reveal: the wordmark stays at the bottom of the viewport while the opaque footer panel scrolls over it. */
 @media(prefers-reduced-motion:reduce){.wordmark{position:relative;bottom:auto}}
 .hero-play{position:absolute;top:24%;right:clamp(28px,4vw,70px);z-index:2;display:grid;place-items:center;width:44px;height:44px;border:1px solid #fff9;background:#15253680;border-radius:50%;color:white;cursor:pointer}
+.lead-form .form-consent{font-size:12px;line-height:1.4;cursor:pointer;gap:8px;text-shadow:0 1px 4px #000}.lead-form .form-consent input{width:18px;height:18px}.form-consent input:focus-visible{outline:2px solid white;outline-offset:3px}
