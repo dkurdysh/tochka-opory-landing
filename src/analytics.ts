@@ -8,6 +8,22 @@ const safeParams=(params?:{source?:Source;index?:number})=>params?{...(params.so
 export function track(goal:Goal, params?:{source?:Source;index?:number}){
   if(enabled && activeId && window.ym) window.ym(activeId,'reachGoal',goal,safeParams(params));
 }
+// Only pass known campaign tags. Never forward the full query or fragment.
+function landingUrl(){
+  const url=new URL(location.origin+location.pathname);
+  const tags=new URLSearchParams(location.search);
+  const source=tags.get('utm_source');
+  if(source && ['telegram','dzen','threads'].includes(source)){
+    url.searchParams.set('utm_source',source);
+    if(tags.get('utm_medium')==='social')url.searchParams.set('utm_medium','social');
+    if(tags.get('utm_campaign')==='early_access')url.searchParams.set('utm_campaign','early_access');
+    const content=tags.get('utm_content');
+    if(content && /^(profile|bio|pinned|post_[0-9]{1,5}|article_[0-9]{1,5}|chatgpt_psychologist|relationship_crisis|loneliness)$/.test(content)){
+      url.searchParams.set('utm_content',content);
+    }
+  }
+  return url.href;
+}
 export function activateAnalytics(id:number){
   if(!Number.isSafeInteger(id)||id<1) return;
   if(enabled) return;
@@ -18,8 +34,7 @@ export function activateAnalytics(id:number){
     const script=document.createElement('script');script.async=true;script.src='https://mc.yandex.ru/metrika/tag.js?id='+id;script.referrerPolicy='strict-origin';script.dataset.metrica='true';document.head.appendChild(script);
   }
   window.ym(id,'init',{clickmap:false,trackLinks:false,accurateTrackBounce:true,webvisor:false,ecommerce:false,trackHash:false,defer:true});
-  // Avoid sending any arbitrary query parameters which might contain personal data.
-  window.ym(id,'hit',location.origin+location.pathname);
+  window.ym(id,'hit',landingUrl());
 }
 export function deactivateAnalytics(){
   if(enabled && activeId)window.ym?.(activeId,'destruct');
